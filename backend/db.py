@@ -98,6 +98,10 @@ def init_db(conn: sqlite3.Connection | None = None) -> None:
             sent_at TEXT DEFAULT NULL,
             notes TEXT DEFAULT ''
         );
+
+        CREATE INDEX IF NOT EXISTS idx_founders_startup_id ON founders(startup_id);
+        CREATE INDEX IF NOT EXISTS idx_founders_email_status ON founders(email_status);
+        CREATE INDEX IF NOT EXISTS idx_outreach_founder_id ON outreach(founder_id);
         """
     )
     conn.commit()
