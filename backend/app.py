@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -120,7 +121,12 @@ def _get_founder_with_startup(conn: sqlite3.Connection, founder_id: int) -> dict
 def health(conn: sqlite3.Connection = Depends(db_session)) -> dict[str, Any]:
     startups = conn.execute("SELECT COUNT(*) FROM startups").fetchone()[0]
     founders = conn.execute("SELECT COUNT(*) FROM founders").fetchone()[0]
-    return {"status": "ok", "startups": startups, "founders": founders}
+    return {
+        "status": "ok",
+        "startups": startups,
+        "founders": founders,
+        "self_email": os.getenv("USER_SELF_EMAIL", "").strip(),
+    }
 
 
 @app.get("/api/startups")

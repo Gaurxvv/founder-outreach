@@ -69,6 +69,7 @@ export default function HomePage() {
   const [outreachId, setOutreachId] = useState<number | null>(null);
   const [editorFounder, setEditorFounder] = useState<Founder | null>(null);
   const [editorGenerator, setEditorGenerator] = useState("");
+  const [selfEmail, setSelfEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [validationState, setValidationState] = useState<{
@@ -83,6 +84,12 @@ export default function HomePage() {
 
   useEffect(() => {
     (async () => {
+      try {
+        const h = await api<{ self_email?: string }>("/api/health");
+        if (h.self_email) setSelfEmail(h.self_email);
+      } catch {
+        // ignore
+      }
       try {
         const p = await api<UserProfile | null>("/api/profile");
         if (p) {
@@ -219,10 +226,13 @@ export default function HomePage() {
     } catch (err) {
       const msg = (err as Error).message;
       if (!dryRun && msg.includes("SMTP_USER")) {
-        const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.location.href = mailtoUrl;
+        const toAddr = selfEmail.trim();
+        const mailtoUrl = `mailto:${encodeURIComponent(toAddr)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.open(mailtoUrl, "_blank") || (window.location.href = mailtoUrl);
         setEditorNotice(
-          "Gmail SMTP is not configured in .env — opened your default mail app with the complete subject and body."
+          toAddr
+            ? `Opened your mail app addressed to ${toAddr} with the complete subject and body.`
+            : "Opened your mail app with the complete subject and body (enter your own email in the 'To' field above to pre-fill it)."
         );
       } else {
         setEditorNotice(`Send failed: ${msg}`);
@@ -733,6 +743,25 @@ export default function HomePage() {
               </div>
 
               <div className="space-y-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="editor-to" className="text-sm font-medium text-zinc-900">
+                    To (Your Own Email — Self-Only Test)
+                  </label>
+                  <input
+                    id="editor-to"
+                    type="email"
+                    value={selfEmail}
+                    onChange={(e) => setSelfEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
+                  />
+                  <span className="text-xs text-zinc-500">
+                    {editorFounder
+                      ? `Founder's discovered email: ${editorFounder.email} (${editorFounder.email_status}) — test sends go only to your address.`
+                      : "Test sends go only to your own address."}
+                  </span>
+                </div>
+
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="editor-subject" className="text-sm font-medium text-zinc-900">
                     Subject
