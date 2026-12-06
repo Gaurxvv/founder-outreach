@@ -10,9 +10,9 @@ An end-to-end, free and open-source tool to discover Indian Seed–Series B star
   - `services/parse.py`: PDF text extraction via `pdfplumber` + structured JSON extraction via local Ollama (`qwen2.5:3b` / `llama3.2`) with a deterministic heuristic fallback.
   - `services/rank.py`: Transparent scoring (shared college +30, shared past company +25, skill/sector overlap +25, `all-MiniLM-L6-v2` semantic similarity +20).
   - `services/email.py` & `services/verify.py`: Grounded template + optional Ollama polish, plus a strict fact-checking validator that rejects any unverified company/college mention.
-- **Data (`/data`):** `startups.csv` (60 startups), `founders.csv` (71 founders), and `seed.py` loader.
-- **Scripts (`/scripts`):** `email_finder.py` and `verify_emails.py` (syntax, DNS MX, catch-all, and SMTP `RCPT TO` checks) generating `email_report.md`.
-- **Frontend (`/frontend`):** 5-screen web UI (Onboarding, Ranked Matches, Founder Profile, Email Editor, Outreach Tracker).
+- **Data (`/data`):** `startups.csv` (115 startups), `founders.csv` (126 founders), and `seed.py` loader.
+- **Scripts (`/scripts`):** `email_finder.py` and `verify_emails.py` (BeautifulSoup + sitemap + GitHub + OpenPGP/Gravatar + syntax, DNS MX, catch-all, and SMTP `RCPT TO` checks) generating `email_report.md`.
+- **Frontend (`/frontend`):** Next.js 15 + TypeScript + Tailwind CSS 5-screen web UI (Onboarding, Ranked Matches with Confirmed-only & Sector filters, Founder Profile, Email Editor with confidence warnings, Outreach Tracker).
 
 ## Setup & Run Locally
 
@@ -38,16 +38,23 @@ An end-to-end, free and open-source tool to discover Indian Seed–Series B star
    python data/seed.py
    ```
 
-4. **Run the email finder & verifier on 25 founders (Phase 2):**
+4. **Run the email finder & verifier on all founders (Phase 2):**
    ```bash
-   python scripts/email_finder.py --limit 25
+   python scripts/email_finder.py --limit 150
    ```
 
-5. **Start the app (Backend + Frontend):**
+5. **Start the Backend (FastAPI on port 8000):**
    ```bash
    uvicorn backend.app:app --reload --port 8000
    ```
-   Open [http://localhost:8000](http://localhost:8000).
+
+6. **Start the Frontend (Next.js on port 3000):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) (Next.js proxies `/api/*` to `http://127.0.0.1:8000`).
 
 6. **Run tests:**
    ```bash

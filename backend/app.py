@@ -10,8 +10,6 @@ from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.db import db_session, init_db
@@ -21,7 +19,6 @@ from backend.services.rank import rank_founders_for_user
 from backend.services.verify import validate_email_draft
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_DIR = ROOT_DIR / "frontend"
 
 app = FastAPI(title="Proof — Startup Founder Outreach", version="1.0.0")
 
@@ -444,11 +441,3 @@ def send_outreach(
     conn.commit()
     return {"id": outreach_id, "status": "sent", "sent_at": sent_at, **delivery_info}
 
-
-# --- Serve Frontend ---
-if FRONTEND_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
-
-    @app.get("/")
-    def serve_index() -> FileResponse:
-        return FileResponse(str(FRONTEND_DIR / "index.html"))

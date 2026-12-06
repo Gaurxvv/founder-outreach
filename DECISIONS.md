@@ -33,7 +33,8 @@ This document records key technical choices made during development and why.
 - `validate_email_draft()` scans the draft against a corpus of known companies and colleges and rejects any entity not present in the user's or founder's stored facts. If LLM polish fails validation, it automatically falls back to the deterministic template.
 
 ## Phases 6 & 7: UI & Outreach Tracking
-- Single-port FastAPI + vanilla HTML/CSS/JS frontend with 5 views: Onboarding, Ranked Matches, Founder Profile, Email Editor, and Outreach Tracker (4-column Kanban: `drafted`, `sent`, `replied`, `followup`).
+- **Next.js 15 + TypeScript + Tailwind CSS** in `/frontend`, proxying `/api/*` to FastAPI (`http://127.0.0.1:8000`) via `next.config.ts` rewrites.
+- 5 views: Onboarding (PDF upload + editable form), Ranked Matches (with Confirmed-emails-only & sector filters), Founder Profile, Email Editor (with catch-all/unverified warnings and fact validator), and Outreach Tracker (4-column Kanban: `drafted`, `sent`, `replied`, `followup`).
 - `send_email_to_self()` hard-enforces sending only to `USER_SELF_EMAIL` via Gmail SMTP.
 
 ## Phase 8: Deployment
