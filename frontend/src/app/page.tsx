@@ -69,9 +69,9 @@ export default function HomePage() {
   const [outreachId, setOutreachId] = useState<number | null>(null);
   const [editorFounder, setEditorFounder] = useState<Founder | null>(null);
   const [editorGenerator, setEditorGenerator] = useState("");
-  const [selfEmail, setSelfEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [confirmUnverifiedSend, setConfirmUnverifiedSend] = useState(false);
   const [validationState, setValidationState] = useState<{
     checked: boolean;
     valid: boolean;
@@ -84,12 +84,6 @@ export default function HomePage() {
 
   useEffect(() => {
     (async () => {
-      try {
-        const h = await api<{ self_email?: string }>("/api/health");
-        if (h.self_email) setSelfEmail(h.self_email);
-      } catch {
-        // ignore
-      }
       try {
         const p = await api<UserProfile | null>("/api/profile");
         if (p) {
@@ -183,6 +177,7 @@ export default function HomePage() {
     setSubject(res.subject);
     setBody(res.body);
     setValidationState({ checked: true, valid: res.valid, violations: res.violations });
+    setConfirmUnverifiedSend(false);
     setEditorNotice("");
     setView("editor");
   }
@@ -207,37 +202,44 @@ export default function HomePage() {
     setEditorNotice("Draft saved.");
   }
 
-  async function handleSend(dryRun: boolean) {
+  async function handleSend(dryRun: boolean, forceConfirm = false) {
     if (!outreachId) return;
     await api(`/api/outreach/${outreachId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, body }),
     });
-    try {
-      const res = await api<{ delivered_to: string }>(`/api/outreach/${outreachId}/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dry_run: dryRun }),
-      });
-      setEditorNotice(`Marked as SENT (delivered to: ${res.delivered_to}).`);
-      await loadTracker();
-      setView("tracker");
-    } catch (err) {
-      const msg = (err as Error).message;
-      if (!dryRun && msg.includes("SMTP_USER")) {
-        const toAddr = selfEmail.trim();
-        const mailtoUrl = `mailto:${encodeURIComponent(toAddr)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.open(mailtoUrl, "_blank") || (window.location.href = mailtoUrl);
-        setEditorNotice(
-          toAddr
-            ? `Opened your mail app addressed to ${toAddr} with the complete subject and body.`
-            : "Opened your mail app with the complete subject and body (enter your own email in the 'To' field above to pre-fill it)."
-        );
-      } else {
-        setEditorNotice(`Send failed: ${msg}`);
+
+    if (dryRun) {
+      try {
+        const res = await api<{ delivered_to: string }>(`/api/outreach/${outreachId}/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dry_run: true }),
+        });
+        setEditorNotice(`Marked as SENT (${res.delivered_to}).`);
+        await loadTracker();
+        setView("tracker");
+      } catch (err) {
+        setEditorNotice(`Dry run failed: ${(err as Error).message}`);
       }
+      return;
     }
+
+    if (editorFounder && editorFounder.email_status !== "confirmed" && !forceConfirm) {
+      setConfirmUnverifiedSend(true);
+      return;
+    }
+
+    const toAddr = (editorFounder?.email || "").trim();
+    const mailtoUrl = `mailto:${encodeURIComponent(toAddr)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(mailtoUrl, "_blank") || (window.location.href = mailtoUrl);
+    setConfirmUnverifiedSend(false);
+    setEditorNotice(
+      toAddr
+        ? `Opened your mail app with To: ${toAddr}, subject, and body pre-filled.`
+        : "Opened your mail app with subject and body pre-filled."
+    );
   }
 
   async function handleUpdateOutreach(id: number, status?: OutreachStatus, notes?: string) {
@@ -744,25 +746,6 @@ export default function HomePage() {
 
               <div className="space-y-4">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="editor-to" className="text-sm font-medium text-zinc-900">
-                    To (Your Own Email — Self-Only Test)
-                  </label>
-                  <input
-                    id="editor-to"
-                    type="email"
-                    value={selfEmail}
-                    onChange={(e) => setSelfEmail(e.target.value)}
-                    placeholder="you@gmail.com"
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15"
-                  />
-                  <span className="text-xs text-zinc-500">
-                    {editorFounder
-                      ? `Founder's discovered email: ${editorFounder.email} (${editorFounder.email_status}) — test sends go only to your address.`
-                      : "Test sends go only to your own address."}
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
                   <label htmlFor="editor-subject" className="text-sm font-medium text-zinc-900">
                     Subject
                   </label>
@@ -817,6 +800,33 @@ export default function HomePage() {
                 </div>
               )}
 
+              {confirmUnverifiedSend && editorFounder && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-600/30 bg-amber-50 p-3 text-xs text-amber-950">
+                  <div className="flex items-center gap-2">
+                    <Warning size={16} className="shrink-0 text-amber-700" />
+                    <span>
+                      <code>{editorFounder.email}</code> is{" "}
+                      <strong>{editorFounder.email_status}</strong> and is not yet confirmed. Do you
+                      still want to open your mail app with this address?
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setConfirmUnverifiedSend(false)}
+                      className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleSend(false, true)}
+                      className="rounded-md bg-amber-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-800"
+                    >
+                      Confirm & Open Mail
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {editorNotice && (
                 <div className="rounded-lg border border-zinc-200 bg-zinc-100 p-3 text-xs text-zinc-800">
                   {editorNotice}
@@ -842,7 +852,7 @@ export default function HomePage() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-800 active:translate-y-[1px]"
                 >
                   <PaperPlaneTilt size={16} />
-                  Send to Self
+                  Send
                 </button>
                 <button
                   onClick={() => handleSend(true)}
@@ -855,23 +865,30 @@ export default function HomePage() {
             </div>
 
             <aside className="space-y-4 lg:col-span-4">
-              <div className="rounded-lg border border-emerald-700/20 bg-emerald-50 p-4 text-xs leading-relaxed text-emerald-950">
-                <p className="font-semibold">Self-Send Safety Lock</p>
-                <p className="mt-1">
-                  Sending delivers <strong>only</strong> to your own configured{" "}
-                  <code>USER_SELF_EMAIL</code> via Gmail SMTP—never to real founders.
-                </p>
-              </div>
+              {editorFounder && (
+                <div className="rounded-lg border border-zinc-200 bg-white p-4 text-xs text-zinc-700">
+                  <p className="font-semibold text-zinc-900">Recipient</p>
+                  <p className="mt-1.5 font-mono text-zinc-900">{editorFounder.email}</p>
+                  <p className="mt-1 text-zinc-500">
+                    Status:{" "}
+                    <span
+                      className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium ${STATUS_BADGE[editorFounder.email_status]}`}
+                    >
+                      {editorFounder.email_status}
+                    </span>
+                  </p>
+                </div>
+              )}
 
               {editorFounder && editorFounder.email_status !== "confirmed" && (
                 <div className="flex items-start gap-2 rounded-lg border border-amber-600/25 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
                   <Warning size={16} className="mt-0.5 shrink-0 text-amber-700" />
                   <div>
-                    <p className="font-semibold">Email Confidence Warning</p>
+                    <p className="font-semibold">Unconfirmed Email</p>
                     <p className="mt-1">
-                      <code>{editorFounder.email}</code> is{" "}
-                      <strong>{editorFounder.email_status}</strong> ({editorFounder.email_source}).
-                      Verify before real-world outreach.
+                      This address is marked <strong>{editorFounder.email_status}</strong> (
+                      {editorFounder.email_source}). You will be asked to confirm before opening
+                      your mail app.
                     </p>
                   </div>
                 </div>
