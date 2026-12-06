@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: proof-founder-outreach
+    runtime: python
+    buildCommand: pip install -r requirements.txt && python data/seed.py
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_PATH
+        value: data/proof.db

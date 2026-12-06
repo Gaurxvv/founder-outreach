@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof — Startup Founder Outreach</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span>Proof</span>
+      <span class="subtitle">Indian Startup Founder Outreach</span>
+    </div>
+    <nav class="tabs" id="nav-tabs">
+      <button class="tab active" data-view="onboarding">1. Onboarding</button>
+      <button class="tab" data-view="ranked">2. Ranked Matches</button>
+      <button class="tab" data-view="founder">3. Founder Profile</button>
+      <button class="tab" data-view="editor">4. Email Editor</button>
+      <button class="tab" data-view="tracker">5. Outreach Tracker</button>
+    </nav>
+    <div class="db-badge" id="db-badge">Loading...</div>
+  </header>
+
+  <main class="container">
+    <!-- Screen 1: Onboarding -->
+    <section id="view-onboarding" class="view active">
+      <div class="card">
+        <h2>Step 1: Your Profile (CV Upload or Form)</h2>
+        <p class="muted">Upload a PDF resume to auto-extract fields, then review and edit before ranking founders.</p>
+        <div class="upload-row">
+          <input type="file" id="cv-file" accept=".pdf" />
+          <button class="btn secondary" id="btn-upload-pdf">Extract PDF</button>
+          <span id="upload-status" class="muted"></span>
+        </div>
+
+        <form id="profile-form" class="form-grid">
+          <label>
+            Education (comma-separated)
+            <input type="text" id="inp-education" placeholder="IIT Bombay, Stanford" />
+          </label>
+          <label>
+            Past Companies (comma-separated)
+            <input type="text" id="inp-companies" placeholder="Flipkart, Microsoft" />
+          </label>
+          <label>
+            Skills (comma-separated)
+            <input type="text" id="inp-skills" placeholder="Python, LLMs, Distributed Systems" />
+          </label>
+          <label>
+            Target Sectors / Interests (comma-separated)
+            <input type="text" id="inp-interests" placeholder="AI/DevTools, Fintech, SaaS" />
+          </label>
+          <label class="full">
+            Raw CV / Bio Summary
+            <textarea id="inp-raw-cv" rows="5" placeholder="Paste or edit your CV summary..."></textarea>
+          </label>
+          <div class="actions full">
+            <button type="submit" class="btn primary" id="btn-save-rank">Save Profile & Rank Top 10 Founders</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Screen 2: Ranked List -->
+    <section id="view-ranked" class="view">
+      <div class="section-header">
+        <h2>Step 2: Top Ranked Founder Matches</h2>
+        <button class="btn secondary" id="btn-rerank">Re-run Ranking</button>
+      </div>
+      <div id="ranked-list" class="cards-list">
+        <p class="muted">Save your profile on Onboarding to see your top 10 matches.</p>
+      </div>
+    </section>
+
+    <!-- Screen 3: Founder Profile -->
+    <section id="view-founder" class="view">
+      <div id="founder-detail" class="card">
+        <p class="muted">Select a founder from Ranked Matches to view their full profile.</p>
+      </div>
+    </section>
+
+    <!-- Screen 4: Email Editor -->
+    <section id="view-editor" class="view">
+      <div class="card">
+        <div class="section-header">
+          <h2>Step 4: Fact-Checked Email Editor</h2>
+          <span id="editor-word-count" class="badge">0 words</span>
+        </div>
+        <div class="notice">
+          <strong>Safety Rule:</strong> Clicking Send delivers ONLY to your own configured <code>USER_SELF_EMAIL</code> via Gmail SMTP—never to real founders.
+        </div>
+        <div id="editor-meta" class="muted" style="margin-bottom: 12px;">No draft selected.</div>
+        <div class="form-grid">
+          <label class="full">
+            Subject
+            <input type="text" id="editor-subject" placeholder="Subject line..." />
+          </label>
+          <label class="full">
+            Body (~100 words, grounded in stored facts)
+            <textarea id="editor-body" rows="9" placeholder="Email body..."></textarea>
+          </label>
+        </div>
+        <div id="validation-banner" class="validation-banner hidden"></div>
+        <div class="actions">
+          <button class="btn secondary" id="btn-validate">Validate Facts</button>
+          <button class="btn secondary" id="btn-save-draft">Save Draft</button>
+          <button class="btn primary" id="btn-send-self">Send Test to My Email</button>
+          <button class="btn ghost" id="btn-send-dry">Simulate Send (Dry Run)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 5: Outreach Tracker -->
+    <section id="view-tracker" class="view">
+      <div class="section-header">
+        <h2>Step 5: Outreach Tracker</h2>
+        <button class="btn secondary" id="btn-refresh-tracker">Refresh</button>
+      </div>
+      <div class="kanban" id="tracker-board"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
