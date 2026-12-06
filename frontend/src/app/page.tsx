@@ -254,10 +254,8 @@ export default function HomePage() {
       {/* Single-line Navigation (64px height) */}
       <header className="sticky top-0 z-20 h-16 border-b border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-5">
-          <div className="flex items-center gap-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-700" />
-            <span className="text-base font-semibold tracking-tight text-zinc-900">Proof</span>
-            <span className="hidden border-l border-zinc-200 pl-3 text-xs text-zinc-500 md:inline">
+          <div className="flex items-center">
+            <span className="text-base font-semibold tracking-tight text-zinc-900">
               Founder Outreach
             </span>
           </div>

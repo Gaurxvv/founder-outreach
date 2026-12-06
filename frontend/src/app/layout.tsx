@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Proof — Indian Startup Founder Outreach",
+  title: "Founder Outreach",
   description: "Discover Indian startups, rank founder matches, and send fact-checked outreach.",
 };
 
