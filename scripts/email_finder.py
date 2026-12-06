@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import re
 import sys
 from collections import Counter
@@ -124,34 +125,106 @@ def _discover_internal_links(html: str, base_url: str, domain: str, max_links: i
     return links
 
 
-def fetch_github_domain_emails(client: httpx.Client, domain: str) -> list[str]:
-    """Search public GitHub user profiles mentioning `domain` for public @domain emails."""
+def fetch_github_domain_emails(client: httpx.Client, domain: str, startup_name: str = "") -> list[str]:
+    """Search public GitHub user profiles and org repo commits for public @domain emails."""
     found: set[str] = set()
+    headers = {"Accept": "application/vnd.github+json"}
+    domain_lower = domain.lower()
+
+    # 1. GitHub user search by email domain
     try:
         resp = client.get(
             "https://api.github.com/search/users",
             params={"q": f"{domain} in:email", "per_page": 5},
-            headers={"Accept": "application/vnd.github+json"},
+            headers=headers,
         )
         if resp.status_code == 200:
-            items = resp.json().get("items", [])
-            for item in items[:5]:
+            for item in resp.json().get("items", [])[:5]:
                 user_url = item.get("url")
                 if not user_url:
                     continue
-                u_resp = client.get(user_url, headers={"Accept": "application/vnd.github+json"})
+                u_resp = client.get(user_url, headers=headers)
                 if u_resp.status_code == 200:
                     email = (u_resp.json().get("email") or "").strip().lower()
-                    if email.endswith(f"@{domain.lower()}"):
+                    if email.endswith(f"@{domain_lower}"):
                         found.add(email)
     except Exception:
         pass
+
+    # 2. GitHub org public repo commit author emails
+    slugs = list(
+        dict.fromkeys(
+            s
+            for s in [
+                domain_lower.split(".")[0],
+                re.sub(r"[^a-z0-9-]", "", startup_name.lower().replace(" ", "-")),
+                re.sub(r"[^a-z0-9]", "", startup_name.lower()),
+            ]
+            if s
+        )
+    )
+    for slug in slugs[:2]:
+        try:
+            r_resp = client.get(
+                f"https://api.github.com/orgs/{slug}/repos",
+                params={"per_page": 3, "sort": "pushed"},
+                headers=headers,
+            )
+            if r_resp.status_code != 200:
+                continue
+            for repo in r_resp.json()[:2]:
+                full_name = repo.get("full_name")
+                if not full_name:
+                    continue
+                c_resp = client.get(
+                    f"https://api.github.com/repos/{full_name}/commits",
+                    params={"per_page": 10},
+                    headers=headers,
+                )
+                if c_resp.status_code == 200:
+                    for c in c_resp.json():
+                        author = (c.get("commit") or {}).get("author") or {}
+                        email = (author.get("email") or "").strip().lower()
+                        if email.endswith(f"@{domain_lower}") and "noreply" not in email:
+                            found.add(email)
+            if found:
+                break
+        except Exception:
+            continue
+
     return sorted(found)
+
+
+def check_public_corroboration(email: str, timeout: float = 3.0) -> str | None:
+    """Check OpenPGP keyserver and Gravatar (404 if absent) for exact email corroboration."""
+    clean = email.strip().lower()
+    if not clean or "@" not in clean:
+        return None
+    sha256_hash = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    md5_hash = hashlib.md5(clean.encode("utf-8")).hexdigest()
+
+    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+        try:
+            pgp = client.get(f"https://keys.openpgp.org/vks/v1/by-email/{clean}")
+            if pgp.status_code == 200 and "BEGIN PGP PUBLIC KEY" in pgp.text:
+                return "openpgp_keyserver"
+        except Exception:
+            pass
+
+        for h in (sha256_hash, md5_hash):
+            try:
+                grav = client.get(f"https://www.gravatar.com/avatar/{h}?d=404")
+                if grav.status_code == 200:
+                    return "gravatar_profile"
+            except Exception:
+                pass
+    return None
 
 
 def fetch_public_emails(
     domain: str,
     source_url: str | None = None,
+    startup_name: str = "",
     timeout: float = 3.5,
     use_github: bool = True,
 ) -> list[str]:
@@ -187,7 +260,7 @@ def fetch_public_emails(
                 continue
 
         if use_github:
-            found.update(fetch_github_domain_emails(client, domain))
+            found.update(fetch_github_domain_emails(client, domain, startup_name=startup_name))
 
     return sorted(found)
 
@@ -252,17 +325,17 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
     ).fetchall()
 
     # Crawl each unique domain once concurrently for speed
-    unique_domains: dict[str, str | None] = {}
+    unique_domains: dict[str, tuple[str | None, str]] = {}
     for row in rows:
         d = row["domain"].strip().lower()
         if d not in unique_domains:
-            unique_domains[d] = row["source_url"]
+            unique_domains[d] = (row["source_url"], row["startup_name"])
 
     domain_public_emails: dict[str, list[str]] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         future_map = {
-            pool.submit(fetch_public_emails, d, src): d
-            for d, src in unique_domains.items()
+            pool.submit(fetch_public_emails, d, src, sname): d
+            for d, (src, sname) in unique_domains.items()
         }
         for fut in concurrent.futures.as_completed(future_map):
             d = future_map[fut]
@@ -306,6 +379,20 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
             email_source = (
                 f"inferred_pattern:{preferred}" if preferred else "candidate_pattern_check"
             )
+            if vr.status == "likely" and vr.has_mx:
+                corr = check_public_corroboration(vr.email)
+                if corr:
+                    vr = VerificationResult(
+                        email=vr.email,
+                        syntax_valid=vr.syntax_valid,
+                        has_mx=vr.has_mx,
+                        mx_host=vr.mx_host,
+                        is_catch_all=vr.is_catch_all,
+                        smtp_accepted=vr.smtp_accepted,
+                        status="confirmed",
+                        reason=f"corroborated_{corr}",
+                    )
+                    email_source = corr
 
         summary = {
             "founder": name,
