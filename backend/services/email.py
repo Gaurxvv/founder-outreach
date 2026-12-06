@@ -13,6 +13,23 @@ import httpx
 from backend.services.verify import DraftValidationResult, validate_email_draft
 
 
+def _extract_candidate_name(raw_cv_text: str) -> str:
+    """Extract candidate name from the top lines of raw_cv_text, falling back to 'Candidate'."""
+    for line in raw_cv_text.splitlines():
+        clean = line.strip()
+        if not clean or len(clean) > 40:
+            continue
+        lower = clean.lower()
+        if any(tok in lower for tok in ("@", "http", "www.", "resume", "curriculum", "education", "experience", "skills")):
+            continue
+        if any(ch.isdigit() for ch in clean):
+            continue
+        words = [w for w in clean.split() if w.isalpha()]
+        if 1 <= len(words) <= 4:
+            return " ".join(words)
+    return "Candidate"
+
+
 def _format_hook(reason: str, startup_name: str, sector: str) -> str:
     """Turn a machine-readable match reason into a natural opening sentence."""
     r = reason.strip().rstrip(".")
@@ -65,13 +82,14 @@ def build_template_draft(
 
     subject = f"Quick note from a fellow builder — {startup_name}"
     middle = f"{hook} {why_sentence}".strip()
+    candidate_name = _extract_candidate_name(str(user_profile.get("raw_cv_text", "")))
     body = (
         f"Hi {founder_first},\n\n"
         f"{middle}\n\n"
         f"{skill_phrase}, and I'd love to learn where your team could use extra hands right now. "
         f"Would you be open to a quick 15-minute chat next week?\n\n"
         f"Best,\n"
-        f"Candidate"
+        f"{candidate_name}"
     )
     return subject, body
 
