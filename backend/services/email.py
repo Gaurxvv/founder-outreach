@@ -13,27 +13,62 @@ import httpx
 from backend.services.verify import DraftValidationResult, validate_email_draft
 
 
+def _format_hook(reason: str, startup_name: str, sector: str) -> str:
+    """Turn a machine-readable match reason into a natural opening sentence."""
+    r = reason.strip().rstrip(".")
+    if r.startswith("Both studied at "):
+        college = r.replace("Both studied at ", "", 1)
+        return f"As a fellow {college} alum, I've been closely following what you're building at {startup_name}."
+    if r.startswith("Both worked at "):
+        comp = r.replace("Both worked at ", "", 1)
+        return f"Having both worked at {comp}, I've been following {startup_name}'s progress closely."
+    if r.startswith("Shared skills: "):
+        skills_str = r.replace("Shared skills: ", "", 1)
+        return f"With overlapping experience in {skills_str}, I've been following {startup_name}'s work closely."
+    if r.startswith("Sector alignment in "):
+        sec = r.replace("Sector alignment in ", "", 1)
+        return f"I've been spending a lot of time in {sec} and following {startup_name}'s work closely."
+    return f"I've been following {startup_name}'s work in {sector} closely."
+
+
+def _format_why_work_here(why_work: str) -> str:
+    """Ensure why_work_here reads as a natural sentence."""
+    text = why_work.strip().rstrip(".")
+    if not text:
+        return ""
+    lower_first = text[0].lower() + text[1:] if len(text) > 1 else text.lower()
+    if lower_first.startswith(("work ", "build ", "help ", "scale ", "join ")):
+        return f"I'm especially drawn to the chance to {lower_first}."
+    return f"What stands out most is {lower_first}."
+
+
 def build_template_draft(
     user_profile: dict[str, Any],
     founder: dict[str, Any],
     reasons: list[str],
 ) -> tuple[str, str]:
-    """Build a concise (~90-110 word) cold outreach email strictly from stored facts."""
+    """Build a concise (~80-100 word) cold outreach email strictly from stored facts."""
     founder_first = str(founder["name"]).split()[0]
     startup_name = str(founder["startup_name"])
     sector = str(founder.get("sector", "tech"))
     why_work = str(founder.get("why_work_here", "")).strip()
 
-    hook = reasons[0] if reasons else f"I've been following {startup_name}'s work in {sector}."
-    user_skills = [str(s).strip() for s in user_profile.get("skills", []) if str(s).strip()]
-    skill_phrase = f" with background in {', '.join(user_skills[:3])}" if user_skills else ""
+    hook = _format_hook(reasons[0] if reasons else "", startup_name, sector)
+    why_sentence = _format_why_work_here(why_work)
 
-    subject = f"Reaching out from a fellow builder — {startup_name}"
+    user_skills = [str(s).strip() for s in user_profile.get("skills", []) if str(s).strip()]
+    skill_phrase = (
+        f"I bring hands-on experience in {', '.join(user_skills[:3])}"
+        if user_skills
+        else "I'm a builder looking to join an early-stage team"
+    )
+
+    subject = f"Quick note from a fellow builder — {startup_name}"
+    middle = f"{hook} {why_sentence}".strip()
     body = (
         f"Hi {founder_first},\n\n"
-        f"{hook} I'm an engineer{skill_phrase}, and I've been closely following {startup_name}. "
-        f"{why_work}\n\n"
-        f"I'd love to learn where your team could use extra hands right now. "
+        f"{middle}\n\n"
+        f"{skill_phrase}, and I'd love to learn where your team could use extra hands right now. "
         f"Would you be open to a quick 15-minute chat next week?\n\n"
         f"Best,\n"
         f"Candidate"
