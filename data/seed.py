@@ -18,7 +18,7 @@ STARTUPS_CSV = DATA_DIR / "startups.csv"
 FOUNDERS_CSV = DATA_DIR / "founders.csv"
 
 SELECTION_RULE = (
-    "Seed to Series B, India-first tech startups (founded 2018-2025) with strong "
+    "Seed to Series B, India-first tech startups (founded 2018-2026) with strong "
     "technical or domain-expert founders in AI/DevTools, Fintech, SaaS, Climate/EV, "
     "and Consumer/Healthtech, sourced from public company pages and startup directories."
 )

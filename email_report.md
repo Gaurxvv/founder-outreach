@@ -1,12 +1,12 @@
 # Email Finder & Verification Report
 
-- **Founders evaluated:** 71
-- **Confirmed:** 24
-- **Likely:** 33
-- **Unverified:** 14
+- **Founders evaluated:** 126
+- **Confirmed:** 49
+- **Likely:** 44
+- **Unverified:** 33
 
 ## Method Summary
-1. Extracted startup domain from `startups.domain` and queried public company pages (`/`, `/about`, `/contact`, `/team`, and `source_url`, excluding LinkedIn).
+1. Crawled public company pages (`/`, `/about`, `/about-us`, `/contact`, `/team`, `/people`, `/founders`, `/press`), `sitemap.xml`, internal links via BeautifulSoup (`mailto:` + obfuscated `[at]`), and public GitHub user email search (excluding LinkedIn).
 2. Inferred domain email pattern when a matching personal address was found on public pages.
 3. Generated ordered candidates (`first@`, `first.last@`, `flast@`, `f.last@`, `firstlast@`).
 4. Validated syntax, resolved DNS MX records, probed for catch-all behavior, and checked SMTP `RCPT TO` (when port 25 is reachable).
@@ -38,8 +38,8 @@
 | Arpit Mohan | Appsmith | appsmith.com | arpit@appsmith.com | likely | aspmx.l.google.com | catch_all_domain |
 | Tanmai Gopal | Hasura | hasura.io | tanmai@hasura.io | likely | aspmx.l.google.com | catch_all_domain |
 | Rajoshi Ghosh | Hasura | hasura.io | rajoshi@hasura.io | likely | aspmx.l.google.com | catch_all_domain |
-| Pranay Prateek | Signoz | signoz.io | pranay@signoz.io | likely | aspmx.l.google.com | catch_all_domain |
-| Ankit Nayan | Signoz | signoz.io | ankit@signoz.io | likely | aspmx.l.google.com | catch_all_domain |
+| Pranay Prateek | Signoz | signoz.io | pranay@signoz.io | confirmed | aspmx.l.google.com | public_page_and_mx_verified |
+| Ankit Nayan | Signoz | signoz.io | ankit@signoz.io | likely | aspmx.l.google.com | pattern_inferred_catch_all_domain |
 | Pranav Raj | Chatwoot | chatwoot.com | pranav@chatwoot.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
 | Liyas Thomas | Hoppscotch | hoppscotch.io | liyas@hoppscotch.io | likely | aspmx.l.google.com | catch_all_domain |
 | Vamsi Kurama | Plane | plane.so | vamsi@plane.so | likely | aspmx.l.google.com | catch_all_domain |
@@ -86,3 +86,58 @@
 | Dhruv Gupta | orangehealth | orangehealth.in | dhruv@orangehealth.in | likely | aspmx.l.google.com | catch_all_domain |
 | Sharad Sanghi | Neysa | neysa.ai | sharad@neysa.ai | unverified | neysa-ai.mail.protection.outlook.com | smtp_rejected_recipient |
 | Bhavish Aggarwal | Krutrim | olakrutrim.com | bhavish@olakrutrim.com | likely | aspmx.l.google.com | catch_all_domain |
+| Soham Ganatra | Composio | composio.dev | soham@composio.dev | likely | aspmx.l.google.com | catch_all_domain |
+| Rohit Agarwal | Portkey | portkey.ai | rohit@portkey.ai | likely | mxa-00169c01.gslb.pphosted.com | mx_valid_smtp_unreachable |
+| Nikunj Bajaj | TrueFoundry | truefoundry.com | nikunj@truefoundry.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Vijay Rayapati | Atomicwork | atomicwork.com | vijay@atomicwork.com | unverified | atomicwork-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Achuthanand Ravi | Kula | kula.ai | achuthanand@kula.ai | likely | aspmx.l.google.com | catch_all_domain |
+| Manish Jethani | Hevo Data | hevodata.com | manish@hevodata.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Aayush Ghosh Choudhury | Scrut Automation | scrut.io | aayush@scrut.io | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Srikrishnan Ganesan | Rocketlane | rocketlane.com | srikrishnan@rocketlane.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Siddharth Sridharan | Spendflo | spendflo.com | siddharth@spendflo.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Vishal Karve | Zipy | zipy.ai | vishal@zipy.ai | likely | aspmx.l.google.com | catch_all_domain |
+| Advait Ruia | SuperTokens | supertokens.com | advait@supertokens.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Yashish Dahiya | Fyle | fylehq.com | yashish@fylehq.com | unverified | fylehq-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Paras Chopra | Wingify | wingify.com | paras@wingify.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Raghu Ravinutala | Yellow.ai | yellow.ai | raghu@yellow.ai | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Raj Koneru | Kore.ai | kore.ai | raj@kore.ai | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Sneha Roy | Murf AI | murf.ai | sneha@murf.ai | likely | aspmx.l.google.com | catch_all_domain |
+| Swapnil Jain | Observe.AI | observe.ai | swapnil@observe.ai | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Shubham Mishra | Pixis | pixis.ai | shubham@pixis.ai | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Jo Aggarwal | Wysa | wysa.io | jo@wysa.io | likely | aspmx.l.google.com | catch_all_domain |
+| Aprameya Radhakrishna | Koo | kooapp.com | aprameya@kooapp.com | unverified | aspmx.l.google.com | smtp_rejected_recipient |
+| Narayan Subramaniam | Ultraviolette | ultraviolette.com | narayan@ultraviolette.com | unverified | ultraviolette-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Suhas Rajkumar | Simple Energy | simpleenergy.in | suhas@simpleenergy.in | unverified | aspmx.l.google.com | smtp_rejected_recipient |
+| Aravind Mani | River | rideriver.com | aravind@rideriver.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Mohal Lalbhai | Matter | matter.in | mohal@matter.in | unverified | matter-in.mail.protection.outlook.com | smtp_rejected_recipient |
+| Avinash Sharma | ElectricPe | electricpe.com | avinash@electricpe.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Akshit Bansal | Statiq | statiq.in | akshit@statiq.in | unverified | statiq-in.mail.protection.outlook.com | smtp_rejected_recipient |
+| Rajesh Gupta | Recyclekaro | recyclekaro.com | rajesh@recyclekaro.com | unverified | recyclekaro-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Rajat Verma | Lohum | lohum.com | rajat@lohum.com | unverified | mx.zoho.in | smtp_rejected_recipient |
+| Prasanta Sarkar | Newtrace | newtrace.io | prasanta@newtrace.io | confirmed | newtrace-io.mail.protection.outlook.com | smtp_rcpt_accepted_non_catchall |
+| Madhur Jain | Varaha | varaha.earth | madhur@varaha.earth | unverified | smtp.google.com | smtp_rejected_recipient |
+| Chitresh Sharma | Refyne | refyne.co.in | chitresh@refyne.co.in | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Pallavi Shrivastava | Progcap | progcap.com | pallavi@progcap.com | unverified | progcap-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Madhusudanan R | M2P Fintech | m2pfintech.com | madhusudanan@m2pfintech.com | unverified | m2pfintech-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Raghunandan G | Zolve | zolve.com | raghunandan@zolve.com | unverified | aspmx.l.google.com | smtp_rejected_recipient |
+| Nitin Gupta | Uni Cards | uni.cards | nitin@uni.cards | unverified | aspmx.l.google.com | smtp_rejected_recipient |
+| Kush Taneja | Fampay | famapp.in | kush@famapp.in | unverified | smtp.google.com | smtp_rejected_recipient |
+| Sujith Narayanan | Fi Money | fi.money | sujith@fi.money | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Jitendra Gupta | Jupiter | jupiter.money | jitendra@jupiter.money | unverified | jupitermoney.in.tmes-in.trendmicro.com | smtp_rejected_recipient |
+| Pushkar Mukewar | Drip Capital | dripcapital.com | pushkar@dripcapital.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Pei-Fu Hsieh | Karbon Card | karboncard.com | peifu@karboncard.com | unverified | karboncard-com.mail.protection.outlook.com | smtp_rejected_recipient |
+| Tushar Vashisht | HealthifyMe | healthifyme.com | tushar@healthifyme.com | likely | aspmx.l.google.com | catch_all_domain |
+| Mudit Dandwate | Dozee | dozee.io | mudit@dozee.io | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Prashant Warier | Qure.ai | qure.ai | prashant@qure.ai | unverified | qure-ai.mail.protection.outlook.com | smtp_rejected_recipient |
+| Geetha Manjunath | Niramai | niramai.com | geetha@niramai.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Mayank Banerjee | Even Healthcare | even.in | mayank@even.in | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Shashank Avadhani | Alyve Health | alyve.health | shashank@alyve.health | likely | aspmx.l.google.com | catch_all_domain |
+| Rahul Mathur | BimaPe | bimape.com | rahul@bimape.com | unverified | none | no_mx_record |
+| Ashish Sonone | Khatabook | khatabook.com | ashish@khatabook.com | likely | d366665a.ess.barracudanetworks.com | catch_all_domain |
+| Vasanth Kamath | Smallcase | smallcase.com | vasanth@smallcase.com | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Lalit Keshre | Groww | groww.in | lalit@groww.in | confirmed | smtp.google.com | smtp_rcpt_accepted_non_catchall |
+| Sudarshan Kamath | Smallest.ai | smallest.ai | sudarshan@smallest.ai | confirmed | smtp.google.com | smtp_rcpt_accepted_non_catchall |
+| Prateek Sachan | Bolna | bolna.dev | prateek@bolna.dev | likely | smtp.google.com | catch_all_domain |
+| Mukund Jha | Emergent | emergent.sh | mukund@emergent.sh | confirmed | aspmx.l.google.com | smtp_rcpt_accepted_non_catchall |
+| Amritanshu Vardhan | Simplismart | simplismart.ai | amritanshu@simplismart.ai | likely | aspmx.l.google.com | catch_all_domain |
+| Vaibhav Mehra | Maxim AI | getmaxim.ai | vaibhav@getmaxim.ai | likely | aspmx.l.google.com | catch_all_domain |

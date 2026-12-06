@@ -8,8 +8,8 @@ This document records key technical choices made during development and why.
 - **No API keys in repo:** All credentials (Gmail SMTP app password, optional Ollama URL) live in `.env`, excluded via `.gitignore`.
 
 ## Phase 1: Data & Selection Rule
-- **Selection Rule:** "Seed to Series B, India-first tech startups (founded 2018-2025) with strong technical or domain-expert founders in AI/DevTools, Fintech, SaaS, Climate/EV, and Consumer/Healthtech, sourced from public company pages and startup directories."
-- **Data Integrity:** 60 startups and 71 founders in `startups.csv` and `founders.csv`, every row with a verifiable `source_url` (company websites or Y Combinator directory). No LinkedIn scraping.
+- **Selection Rule:** "Seed to Series B, India-first tech startups (founded 2018-2026) with strong technical or domain-expert founders in AI/DevTools, Fintech, SaaS, Climate/EV, and Consumer/Healthtech, sourced from public company pages and startup directories."
+- **Data Integrity:** 115 startups and 126 founders in `startups.csv` and `founders.csv`, every row with a verifiable `source_url` (company websites or Y Combinator directory). No LinkedIn scraping.
 
 ## Phase 2: Email Finder & Verifier
 - Queries public company pages (`/`, `/about`, `/contact`, `/team`, and `source_url`, never LinkedIn) via `httpx`.
