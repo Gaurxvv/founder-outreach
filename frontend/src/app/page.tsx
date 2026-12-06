@@ -43,7 +43,6 @@ function splitCsv(val: string): string[] {
 
 export default function HomePage() {
   const [view, setView] = useState<ViewKey>("onboarding");
-  const [dbStats, setDbStats] = useState<string>("Connecting...");
   const [initialLoading, setInitialLoading] = useState(true);
 
   // Onboarding state
@@ -84,13 +83,6 @@ export default function HomePage() {
 
   useEffect(() => {
     (async () => {
-      try {
-        const h = await api<{ startups: number; founders: number }>("/api/health");
-        setDbStats(`${h.startups} startups · ${h.founders} founders`);
-      } catch {
-        setDbStats("Backend offline");
-      }
-
       try {
         const p = await api<UserProfile | null>("/api/profile");
         if (p) {
@@ -297,10 +289,6 @@ export default function HomePage() {
               </button>
             ))}
           </nav>
-
-          <span className="hidden rounded-md border border-zinc-200 bg-zinc-100 px-2.5 py-1 font-mono text-xs text-zinc-700 sm:inline">
-            {dbStats}
-          </span>
         </div>
       </header>
 
