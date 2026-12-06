@@ -217,7 +217,16 @@ export default function HomePage() {
       await loadTracker();
       setView("tracker");
     } catch (err) {
-      setEditorNotice(`Send failed: ${(err as Error).message}`);
+      const msg = (err as Error).message;
+      if (!dryRun && msg.includes("SMTP_USER")) {
+        const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.location.href = mailtoUrl;
+        setEditorNotice(
+          "Gmail SMTP is not configured in .env — opened your default mail app with the complete subject and body."
+        );
+      } else {
+        setEditorNotice(`Send failed: ${msg}`);
+      }
     }
   }
 
