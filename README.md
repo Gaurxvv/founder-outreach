@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Proof — Indian Startup Founder Outreach & Matching
+# Indian Startup Founder Outreach & Matching
 
 An end-to-end, free and open-source tool to discover Indian Seed–Series B startups, verify founder emails from public sources, parse a candidate CV, rank founder matches with transparent reasons, draft fact-checked outreach emails, and track replies.
 

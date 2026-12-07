@@ -1,4 +1,4 @@
-# Proof — Cold-Emailing Tool for Indian Startup Founders (Methodology)
+# Indian Startup Founder Outreach & Matching (Methodology)
 
 ---
 

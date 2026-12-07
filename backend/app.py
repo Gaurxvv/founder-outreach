@@ -1,4 +1,4 @@
-"""FastAPI application for Proof: Indian Startup Founder Outreach & Matching."""
+"""FastAPI application for Indian Startup Founder Outreach & Matching."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from backend.services.verify import validate_email_draft
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-app = FastAPI(title="Proof — Startup Founder Outreach", version="1.0.0")
+app = FastAPI(title="Indian Startup Founder Outreach & Matching", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
