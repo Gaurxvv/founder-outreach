@@ -58,3 +58,8 @@ CREATE TABLE IF NOT EXISTS outreach (
 CREATE INDEX IF NOT EXISTS idx_founders_startup_id ON founders(startup_id);
 CREATE INDEX IF NOT EXISTS idx_founders_email_status ON founders(email_status);
 CREATE INDEX IF NOT EXISTS idx_outreach_founder_id ON outreach(founder_id);
+
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
