@@ -31,8 +31,14 @@ def check_syntax(email: str) -> bool:
     return bool(EMAIL_REGEX.match(email.strip()))
 
 
-def lookup_mx(domain: str, timeout: float = 4.0) -> str | None:
-    """Return highest-priority MX hostname for domain, or None."""
+_MX_CACHE: dict[str, str | None] = {}
+_CATCH_ALL_CACHE: dict[str, bool | None] = {}
+
+
+def lookup_mx(domain: str, timeout: float = 3.0) -> str | None:
+    """Return highest-priority MX hostname for domain (cached), or None."""
+    if domain in _MX_CACHE:
+        return _MX_CACHE[domain]
     try:
         resolver = dns.resolver.Resolver()
         resolver.lifetime = timeout
@@ -41,12 +47,14 @@ def lookup_mx(domain: str, timeout: float = 4.0) -> str | None:
             ((r.preference, str(r.exchange).rstrip(".")) for r in answers),
             key=lambda x: x[0],
         )
-        return records[0][1] if records else None
+        res = records[0][1] if records else None
     except Exception:
-        return None
+        res = None
+    _MX_CACHE[domain] = res
+    return res
 
 
-def _smtp_rcpt_check(mx_host: str, target_email: str, timeout: float = 5.0) -> bool | None:
+def _smtp_rcpt_check(mx_host: str, target_email: str, timeout: float = 3.0) -> bool | None:
     """Probe SMTP server with HELO/MAIL FROM/RCPT TO without sending an email.
 
     Returns True (250/251), False (5xx rejection), or None (blocked/timeout/greylisted).
@@ -116,8 +124,12 @@ def verify_email(
             reason="mx_valid_smtp_skipped",
         )
 
-    random_local = f"nonexistent-{secrets.token_hex(6)}"
-    catch_all_probe = _smtp_rcpt_check(mx_host, f"{random_local}@{domain}")
+    if domain in _CATCH_ALL_CACHE:
+        catch_all_probe = _CATCH_ALL_CACHE[domain]
+    else:
+        random_local = f"nonexistent-{secrets.token_hex(6)}"
+        catch_all_probe = _smtp_rcpt_check(mx_host, f"{random_local}@{domain}")
+        _CATCH_ALL_CACHE[domain] = catch_all_probe
     is_catch_all = catch_all_probe is True
 
     smtp_accepted = _smtp_rcpt_check(mx_host, email)

@@ -187,6 +187,18 @@ def fetch_github_domain_emails(client: httpx.Client, domain: str, startup_name: 
                         email = (author.get("email") or "").strip().lower()
                         if email.endswith(f"@{domain_lower}") and "noreply" not in email:
                             found.add(email)
+            # Also check org public events for commit author emails
+            ev_resp = client.get(
+                f"https://api.github.com/orgs/{slug}/events/public",
+                params={"per_page": 20},
+                headers=headers,
+            )
+            if ev_resp.status_code == 200:
+                for ev in ev_resp.json():
+                    for c in (ev.get("payload") or {}).get("commits") or []:
+                        email = ((c.get("author") or {}).get("email") or "").strip().lower()
+                        if email.endswith(f"@{domain_lower}") and "noreply" not in email:
+                            found.add(email)
             if found:
                 break
         except Exception:
@@ -332,17 +344,27 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
             unique_domains[d] = (row["source_url"], row["startup_name"])
 
     domain_public_emails: dict[str, list[str]] = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=16)
+    try:
         future_map = {
             pool.submit(fetch_public_emails, d, src, sname): d
             for d, (src, sname) in unique_domains.items()
         }
-        for fut in concurrent.futures.as_completed(future_map):
-            d = future_map[fut]
-            try:
-                domain_public_emails[d] = fut.result()
-            except Exception:
-                domain_public_emails[d] = []
+        done_domains = 0
+        try:
+            for fut in concurrent.futures.as_completed(future_map, timeout=60):
+                d = future_map[fut]
+                done_domains += 1
+                if done_domains % 30 == 0 or done_domains == len(unique_domains):
+                    print(f"Crawled {done_domains}/{len(unique_domains)} domains...", flush=True)
+                try:
+                    domain_public_emails[d] = fut.result(timeout=1)
+                except Exception:
+                    domain_public_emails[d] = []
+        except concurrent.futures.TimeoutError:
+            print(f"Crawl timeout reached at {done_domains}/{len(unique_domains)} domains; continuing...", flush=True)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     domain_patterns: dict[str, str] = {}
 
@@ -369,16 +391,32 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
         else:
             preferred = domain_patterns.get(domain)
             candidates = generate_candidates(name, domain, preferred_pattern=preferred)
-            chosen = candidates[0] if candidates else (row_dict["existing_email"] or "")
-            vr = verify_email(
-                chosen,
-                found_on_public_page=False,
-                inferred_from_confirmed_pattern=preferred is not None,
-                skip_smtp=skip_smtp,
-            )
+            if not candidates and row_dict["existing_email"]:
+                candidates = [row_dict["existing_email"]]
+
+            vr: VerificationResult | None = None
             email_source = (
                 f"inferred_pattern:{preferred}" if preferred else "candidate_pattern_check"
             )
+            for cand in candidates:
+                attempt = verify_email(
+                    cand,
+                    found_on_public_page=False,
+                    inferred_from_confirmed_pattern=preferred is not None,
+                    skip_smtp=skip_smtp,
+                )
+                vr = attempt
+                if attempt.status == "confirmed":
+                    inferred = infer_pattern(name, attempt.email)
+                    if inferred:
+                        domain_patterns[domain] = inferred
+                    email_source = "smtp_candidate_confirmed"
+                    break
+                # Stop probing further candidates if domain has no MX or is catch-all/unreachable
+                if not attempt.has_mx or attempt.is_catch_all or attempt.smtp_accepted is None:
+                    break
+
+            assert vr is not None
             if vr.status == "likely" and vr.has_mx:
                 corr = check_public_corroboration(vr.email)
                 if corr:
@@ -407,8 +445,23 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
 
     row_dicts = [dict(r) for r in rows]
     processed: list[tuple[int, str, VerificationResult, str, dict[str, str]]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        processed = list(pool.map(_process_founder, row_dicts))
+    v_pool = concurrent.futures.ThreadPoolExecutor(max_workers=16)
+    try:
+        v_futures = {v_pool.submit(_process_founder, rd): rd for rd in row_dicts}
+        done_f = 0
+        try:
+            for fut in concurrent.futures.as_completed(v_futures, timeout=120):
+                done_f += 1
+                if done_f % 30 == 0 or done_f == len(row_dicts):
+                    print(f"Verified {done_f}/{len(row_dicts)} founders...", flush=True)
+                try:
+                    processed.append(fut.result(timeout=1))
+                except Exception:
+                    pass
+        except concurrent.futures.TimeoutError:
+            print(f"Verification timeout reached at {done_f}/{len(row_dicts)} founders.", flush=True)
+    finally:
+        v_pool.shutdown(wait=False, cancel_futures=True)
 
     results_rows: list[dict[str, str]] = []
     status_counts: Counter[str] = Counter()

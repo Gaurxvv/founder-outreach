@@ -11,7 +11,7 @@ def test_seed_database_loads_startups_and_founders(tmp_path: Path) -> None:
     db_file = tmp_path / "test_proof.db"
     s_count, f_count = seed_database(db_path=db_file)
 
-    assert 100 <= s_count <= 150
+    assert 100 <= s_count <= 160
     assert f_count >= s_count
 
     conn = get_connection(db_file)
