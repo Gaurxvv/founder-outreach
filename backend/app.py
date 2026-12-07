@@ -17,6 +17,11 @@ from backend.db import db_session, init_db
 from backend.services.email import draft_email_for_match, send_email_to_self
 from backend.services.parse import extract_text_from_pdf, parse_cv_with_ollama
 from backend.services.rank import rank_founders_for_user
+from backend.services.supabase_sync import (
+    sync_matches_to_supabase,
+    sync_outreach_row_to_supabase,
+    sync_profile_to_supabase,
+)
 from backend.services.verify import validate_email_draft
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -218,7 +223,9 @@ def save_profile(
     conn.commit()
     row = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
     assert row is not None
-    return _row_to_profile(row)
+    profile_dict = _row_to_profile(row)
+    sync_profile_to_supabase(profile_dict)
+    return profile_dict
 
 
 @app.post("/api/matches/rank")
@@ -236,6 +243,7 @@ def compute_matches(
             item["founder"]["past_companies"] = json.loads(
                 item["founder"]["past_companies"] or "[]"
             )
+    sync_matches_to_supabase(ranked)
     return ranked
 
 
@@ -319,6 +327,8 @@ def create_outreach_draft(
     )
     conn.commit()
     outreach_id = cur.lastrowid
+    assert outreach_id is not None
+    sync_outreach_row_to_supabase(conn, outreach_id)
     return {
         "id": outreach_id,
         "founder_id": req.founder_id,
@@ -387,6 +397,7 @@ def update_outreach(
         (subject, body, status, notes, outreach_id),
     )
     conn.commit()
+    sync_outreach_row_to_supabase(conn, outreach_id)
     updated = conn.execute("SELECT * FROM outreach WHERE id = ?", (outreach_id,)).fetchone()
     return dict(updated)
 
@@ -445,5 +456,6 @@ def send_outreach(
         (sent_at, outreach_id),
     )
     conn.commit()
+    sync_outreach_row_to_supabase(conn, outreach_id)
     return {"id": outreach_id, "status": "sent", "sent_at": sent_at, **delivery_info}
 
