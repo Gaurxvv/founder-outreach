@@ -480,6 +480,10 @@ def run_email_finder(limit: int = 150, report_path: Path | None = None, skip_smt
     conn.commit()
     conn.close()
 
+    results_rows.sort(
+        key=lambda r: {"confirmed": 0, "likely": 1, "unverified": 2}.get(r["status"], 3)
+    )
+
     out_path = report_path or (ROOT_DIR / "email_report.md")
     lines = [
         "# Email Finder & Verification Report",
